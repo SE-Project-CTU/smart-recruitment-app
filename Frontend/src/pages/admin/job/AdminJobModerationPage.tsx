@@ -54,7 +54,13 @@ import { cn } from "@/lib/utils";
 
 dayjs.locale("vi");
 
-type TabKey = "PendingReview" | "Published" | "Closed" | "Rejected" | "All";
+type TabKey =
+  | "PendingReview"
+  | "Published"
+  | "Closed"
+  | "Expired"
+  | "Rejected"
+  | "All";
 
 interface TabConfig {
   key: TabKey;
@@ -65,6 +71,7 @@ const TABS: TabConfig[] = [
   { key: "PendingReview", label: "Chờ phê duyệt" },
   { key: "Published", label: "Đã xuất bản" },
   { key: "Closed", label: "Đã đóng" },
+  { key: "Expired", label: "Đã hết hạn" },
   { key: "Rejected", label: "Bị từ chối" },
   { key: "All", label: "Tất cả tin" },
 ];
@@ -112,6 +119,14 @@ export default function AdminJobModerationPage() {
 
   // Lấy tổng quan số lượng cho Tab badge
   const { data: overview } = useAdminDashboardOverview();
+  const { data: publishedSummary } = useAdminJobPostings({
+    status: "Published",
+    pageSize: 1,
+  });
+  const { data: expiredSummary } = useAdminJobPostings({
+    status: "Expired",
+    pageSize: 1,
+  });
   const { data: rejectedSummary } = useAdminJobPostings({
     status: "Rejected",
     pageSize: 1,
@@ -124,12 +139,23 @@ export default function AdminJobModerationPage() {
   const counts = useMemo(() => {
     return {
       PendingReview: overview?.jobPostings.pendingReview ?? 0,
-      Published: overview?.jobPostings.open ?? 0,
+      Published:
+        publishedSummary?.meta?.totalItems ?? overview?.jobPostings.open ?? 0,
       Closed: closedSummary?.meta?.totalItems ?? 0,
+      Expired:
+        expiredSummary?.meta?.totalItems ??
+        overview?.jobPostings.expired ??
+        0,
       Rejected: rejectedSummary?.meta?.totalItems ?? 0,
       All: overview?.jobPostings.total ?? 0,
     };
-  }, [overview, closedSummary, rejectedSummary]);
+  }, [
+    overview,
+    publishedSummary,
+    expiredSummary,
+    closedSummary,
+    rejectedSummary,
+  ]);
 
   // Xác định status query param
   const queryStatus =
@@ -695,6 +721,7 @@ export default function AdminJobModerationPage() {
                   status === "PENDINGREVIEW" || status === "PENDING_APPROVAL";
                 const isPublished = status === "PUBLISHED";
                 const isRejected = status === "REJECTED";
+                const isExpired = status === "EXPIRED";
                 const isClosed = status === "CLOSED";
 
                 return (
@@ -731,6 +758,11 @@ export default function AdminJobModerationPage() {
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-error/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-error">
                           <XCircle className="size-3" />
                           Bị từ chối
+                        </span>
+                      )}
+                      {isExpired && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-bg px-2.5 py-0.5 text-[11px] font-semibold text-text-muted">
+                          Đã hết hạn
                         </span>
                       )}
                       {isClosed && (
