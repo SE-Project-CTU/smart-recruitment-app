@@ -44,7 +44,30 @@ export const DashboardPagination: React.FC<DashboardPaginationProps> = ({
     ? Math.min(currentPage * pageSize, totalItems)
     : totalItems ?? 0;
 
-  const pages = getPaginationRange(currentPage, totalPages);
+  const mobilePages = getPaginationRange(currentPage, totalPages, true);
+  const desktopPages = getPaginationRange(currentPage, totalPages, false);
+
+  const renderPageItems = (pages: (number | "...")[]) =>
+    pages.map((p, idx) =>
+      p === "..." ? (
+        <PaginationItem key={`ellipsis-${idx}`}>
+          <PaginationEllipsis className="size-8 sm:size-9" />
+        </PaginationItem>
+      ) : (
+        <PaginationItem key={p}>
+          <PaginationLink
+            isActive={p === currentPage}
+            onClick={(e) => {
+              e.preventDefault();
+              if (p !== currentPage) onPageChange(p);
+            }}
+            className="size-8 text-xs sm:size-9 sm:text-sm"
+          >
+            {p}
+          </PaginationLink>
+        </PaginationItem>
+      ),
+    );
 
   return (
     <div
@@ -73,8 +96,8 @@ export const DashboardPagination: React.FC<DashboardPaginationProps> = ({
 
       {/* Cụm điều khiển phân trang bên phải */}
       {totalPages > 1 && (
-        <Pagination className="mx-0 w-auto justify-end">
-          <PaginationContent>
+        <Pagination className="mx-0 w-auto max-w-full justify-center sm:justify-end">
+          <PaginationContent className="flex-wrap justify-center">
             <PaginationItem>
               <PaginationPrevious
                 disabled={currentPage <= 1}
@@ -85,25 +108,12 @@ export const DashboardPagination: React.FC<DashboardPaginationProps> = ({
               />
             </PaginationItem>
 
-            {pages.map((p, idx) =>
-              p === "..." ? (
-                <PaginationItem key={`ellipsis-${idx}`}>
-                  <PaginationEllipsis />
-                </PaginationItem>
-              ) : (
-                <PaginationItem key={p}>
-                  <PaginationLink
-                    isActive={p === currentPage}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (p !== currentPage) onPageChange(p);
-                    }}
-                  >
-                    {p}
-                  </PaginationLink>
-                </PaginationItem>
-              ),
-            )}
+            <div className="contents sm:hidden">
+              {renderPageItems(mobilePages)}
+            </div>
+            <div className="hidden sm:contents">
+              {renderPageItems(desktopPages)}
+            </div>
 
             <PaginationItem>
               <PaginationNext

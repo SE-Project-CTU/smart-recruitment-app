@@ -35,6 +35,7 @@ interface DataTableProps<TData extends RowData> {
   initialSorting?: SortingState;
   toolbar?: (table: TanStackTable<DataTableFeatures, TData>) => ReactNode;
   emptyMessage?: string;
+  renderMobileCard?: (item: TData) => ReactNode;
 }
 
 export function DataTable<TData extends RowData>({
@@ -43,6 +44,7 @@ export function DataTable<TData extends RowData>({
   initialSorting = [],
   toolbar,
   emptyMessage = "Không có dữ liệu phù hợp.",
+  renderMobileCard,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -71,7 +73,26 @@ export function DataTable<TData extends RowData>({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-2xs">
+      {renderMobileCard && (
+        <div className="flex flex-col gap-3 md:hidden">
+          {table.getRowModel().rows?.length ? (
+            table.getRowModel().rows.map((row) => (
+              <div key={row.id}>{renderMobileCard(row.original)}</div>
+            ))
+          ) : (
+            <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
+              {emptyMessage}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div
+        className={clsx(
+          "overflow-hidden rounded-2xl border border-border bg-surface",
+          renderMobileCard && "hidden md:block",
+        )}
+      >
         <Table>
           <TableHeader className="">
             {table.getHeaderGroups().map((headerGroup) => (

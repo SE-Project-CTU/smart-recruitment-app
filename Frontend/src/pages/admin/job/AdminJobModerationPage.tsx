@@ -689,6 +689,123 @@ export default function AdminJobModerationPage() {
               columns={columns}
               data={jobs}
               emptyMessage="Không có tin tuyển dụng nào phù hợp với bộ lọc."
+              renderMobileCard={(job) => {
+                const status = (job.status || "PendingReview").toUpperCase();
+                const isPending =
+                  status === "PENDINGREVIEW" || status === "PENDING_APPROVAL";
+                const isPublished = status === "PUBLISHED";
+                const isRejected = status === "REJECTED";
+                const isClosed = status === "CLOSED";
+
+                return (
+                  <div className="rounded-2xl border border-border bg-surface p-4">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <CompanyLogo
+                          name={job.companyName}
+                          logoUrl={job.companyLogoUrl}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-sm font-semibold text-text-main">
+                            {job.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-text-muted">
+                            {job.companyName}
+                          </p>
+                        </div>
+                      </div>
+                      {isPending && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-warning/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-warning">
+                          <Clock className="size-3" />
+                          Chờ duyệt
+                        </span>
+                      )}
+                      {isPublished && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-success">
+                          <CheckCircle2 className="size-3" />
+                          Đã xuất bản
+                        </span>
+                      )}
+                      {isRejected && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-error/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-error">
+                          <XCircle className="size-3" />
+                          Bị từ chối
+                        </span>
+                      )}
+                      {isClosed && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-bg px-2.5 py-0.5 text-[11px] font-semibold text-text-muted">
+                          Đã đóng
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                      <span>
+                        {formatSalaryRange(
+                          job.salaryMin,
+                          job.salaryMax,
+                          job.salaryNegotiable,
+                        )}
+                      </span>
+                      <span>•</span>
+                      <span>{dayjs(job.createdAt).format("DD/MM/YYYY")}</span>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
+                      <Button
+                        variant="secondary"
+                        icon={Eye}
+                        iconSize={14}
+                        onClick={() => handleInspect(job)}
+                        className="h-8! rounded-full! bg-bg! px-3! text-xs! font-semibold! text-text-main! ring-0! hover:bg-bg-stone! hover:text-text-main! hover:ring-0!"
+                      >
+                        Chi tiết
+                      </Button>
+                      {isPending && (
+                        <>
+                          <Button
+                            variant="secondary"
+                            icon={X}
+                            iconSize={14}
+                            onClick={() => {
+                              setRejectTarget(job);
+                              setRejectionReason("");
+                              setReasonError("");
+                            }}
+                            className="h-8! rounded-full! bg-status-error/10! px-3! text-xs! font-semibold! text-status-error! ring-0! hover:bg-status-error/15! hover:text-status-error! hover:ring-0!"
+                          >
+                            Từ chối
+                          </Button>
+                          <Button
+                            variant="primary"
+                            icon={Check}
+                            iconSize={14}
+                            onClick={() => setApproveTarget(job)}
+                            className="h-8! rounded-full! px-3.5! text-xs! font-semibold! shadow-none! hover:shadow-none!"
+                          >
+                            Duyệt tin
+                          </Button>
+                        </>
+                      )}
+                      {isPublished && (
+                        <Button
+                          variant="primary"
+                          icon={Ban}
+                          iconSize={12}
+                          onClick={() => {
+                            setCloseTarget(job);
+                            setCloseReason("");
+                          }}
+                          className="h-8! rounded-full! bg-status-error/10! px-3! text-xs! font-semibold! text-status-error! shadow-none! hover:bg-status-error/15! hover:shadow-none!"
+                        >
+                          Đóng tin
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              }}
             />
           )}
         </div>

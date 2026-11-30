@@ -66,7 +66,6 @@ const STATUS_OPTIONS = [
   { value: "ALL", label: "Tất cả trạng thái" },
   { value: "Active", label: "Đang hoạt động" },
   { value: "Locked", label: "Đã bị khóa" },
-  { value: "Inactive", label: "Chưa kích hoạt" },
 ];
 
 const ROLE_BADGE_CONFIG: Record<string, { label: string; badgeClass: string }> =
@@ -91,7 +90,8 @@ const STATUS_BADGE_CONFIG: Record<
 > = {
   Active: {
     label: "Hoạt động",
-    badgeClass: "bg-status-success/10 text-status-success border-status-success/20",
+    badgeClass:
+      "bg-status-success/10 text-status-success border-status-success/20",
     icon: CheckCircle2,
   },
   Locked: {
@@ -100,7 +100,7 @@ const STATUS_BADGE_CONFIG: Record<
     icon: Lock,
   },
   Inactive: {
-    label: "Chưa kích hoạt",
+    label: "Ngừng hoạt động",
     badgeClass: "bg-bg text-text-muted border-border",
     icon: Clock,
   },
@@ -370,7 +370,8 @@ export default function AdminUserManagementPage() {
           cell: ({ row }) => {
             // Capitalize status key để lấy config
             const lowerStatus = row.original.status?.toLowerCase() || "";
-            const statusKey = lowerStatus.charAt(0).toUpperCase() + lowerStatus.slice(1);
+            const statusKey =
+              lowerStatus.charAt(0).toUpperCase() + lowerStatus.slice(1);
             const statusConfig =
               STATUS_BADGE_CONFIG[statusKey] ?? STATUS_BADGE_CONFIG.Active;
             const StatusIcon = statusConfig.icon;
@@ -470,7 +471,12 @@ export default function AdminUserManagementPage() {
                     className="size-8! rounded-lg! border-0! bg-transparent! p-0! text-status-error! shadow-none! ring-0! hover:bg-status-error/10!"
                   />
                 ) : (
-                  <span className="text-xs text-text-muted" aria-label="Không có thao tác">—</span>
+                  <span
+                    className="text-xs text-text-muted"
+                    aria-label="Không có thao tác"
+                  >
+                    —
+                  </span>
                 )}
               </div>
             );
@@ -614,7 +620,7 @@ export default function AdminUserManagementPage() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Tên, email, SĐT..."
-                className="h-9 w-full rounded-xl border border-border bg-bg py-1.5 pr-8 pl-9 text-xs text-text-main placeholder:text-text-muted/60 transition-colors outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary/20"
+                className="h-9 w-full rounded-xl border border-border bg-bg py-1.5 pr-8 pl-9 text-xs text-text-main transition-colors outline-none placeholder:text-text-muted/60 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary/20"
               />
               {searchInput && (
                 <button
@@ -671,6 +677,124 @@ export default function AdminUserManagementPage() {
               data={users}
               initialSorting={[{ id: "createdAt", desc: true }]}
               emptyMessage="Không có người dùng nào phù hợp với bộ lọc."
+              renderMobileCard={(u) => {
+                const isCurrent = currentUser?.id === u.id;
+                const statusKey = u.status?.toLowerCase();
+                const statusInfo =
+                  STATUS_BADGE_CONFIG[u.status] ?? STATUS_BADGE_CONFIG.Active;
+                const StatusIcon = statusInfo.icon;
+
+                return (
+                  <div className="rounded-2xl border border-border bg-surface p-4">
+                    {/* Header: Avatar + Tên + Badge Bạn + Trạng thái */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <UserAvatar
+                          name={u.fullName}
+                          src={u.avatarUrl || ""}
+                          className="h-10 w-10 shrink-0 rounded-xl"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-text-main">
+                              {u.fullName || "Người dùng"}
+                            </p>
+                            {isCurrent && (
+                              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                Bạn
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-text-muted">
+                            {u.email}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border-0 px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo.badgeClass}`}
+                      >
+                        <StatusIcon className="size-3" />
+                        {statusInfo.label}
+                      </span>
+                    </div>
+
+                    {/* Thông tin đầy đủ: SĐT, Ngày tham gia, Vai trò */}
+                    <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                      <div>
+                        <span className="block text-[11px] text-text-muted">
+                          Số điện thoại
+                        </span>
+                        <span className="mt-0.5 block font-semibold text-text-main">
+                          {u.phone || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[11px] text-text-muted">
+                          Ngày tham gia
+                        </span>
+                        <span className="mt-0.5 block font-semibold text-text-main">
+                          {dayjs(u.createdAt).format("DD/MM/YYYY HH:mm")}
+                        </span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="mb-1 block text-[11px] text-text-muted">
+                          Vai trò
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(u.roles || []).map((roleName) => {
+                            const roleCfg = ROLE_BADGE_CONFIG[roleName];
+                            return (
+                              <span
+                                key={roleName}
+                                className={`rounded-full border-0 px-2.5 py-0.5 text-[11px] font-medium ${
+                                  roleCfg?.badgeClass ??
+                                  "bg-bg text-text-muted"
+                                }`}
+                              >
+                                {roleCfg?.label ?? roleName}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Bar */}
+                    <div className="mt-3.5 flex items-center justify-end gap-2">
+                      {isCurrent ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-text-muted">
+                          <Shield className="size-3.5" />
+                          Tài khoản hiện tại
+                        </span>
+                      ) : statusKey === "locked" ? (
+                        <Button
+                          variant="primary"
+                          icon={Unlock}
+                          iconSize={14}
+                          onClick={() => setUnlockTarget(u)}
+                          className="h-8! rounded-full! bg-status-success/10! px-3.5! text-xs! font-semibold! text-status-success! shadow-none! hover:bg-status-success/15! hover:shadow-none!"
+                        >
+                          Mở khóa
+                        </Button>
+                      ) : statusKey === "active" ? (
+                        <Button
+                          variant="primary"
+                          icon={Lock}
+                          iconSize={14}
+                          onClick={() => {
+                            setLockReasonError(null);
+                            setLockReason("");
+                            setLockTarget(u);
+                          }}
+                          className="h-8! rounded-full! bg-status-error/10! px-3.5! text-xs! font-semibold! text-status-error! shadow-none! hover:bg-status-error/15! hover:shadow-none!"
+                        >
+                          Khóa tài khoản
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }}
             />
 
             {/* Thanh phân trang Pagination */}
@@ -701,7 +825,7 @@ export default function AdminUserManagementPage() {
           }
         }}
       >
-        <DialogContent className="w-full sm:max-w-md rounded-2xl border border-border bg-surface p-0 shadow-none">
+        <DialogContent className="w-full rounded-2xl border border-border bg-surface p-0 shadow-none sm:max-w-md">
           <div className="p-5 sm:p-6">
             <div className="flex items-start gap-3.5">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-status-error/10 text-status-error ring-1 ring-status-error/20">
@@ -742,7 +866,7 @@ export default function AdminUserManagementPage() {
                             className={cn(
                               "rounded border px-1.5 py-0.5 text-[9px] font-semibold tracking-wide",
                               badge?.badgeClass ??
-                                "bg-bg text-text-muted border-border",
+                                "border-border bg-bg text-text-muted",
                             )}
                           >
                             {badge?.label ?? r}
@@ -771,7 +895,8 @@ export default function AdminUserManagementPage() {
             <div className="mt-4 space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-text-main">
-                  Lý do khóa tài khoản <span className="text-status-error">*</span>
+                  Lý do khóa tài khoản{" "}
+                  <span className="text-status-error">*</span>
                 </label>
                 <span className="text-[11px] text-text-muted">
                   {lockReason.length}/500
@@ -789,7 +914,7 @@ export default function AdminUserManagementPage() {
                 rows={3}
                 maxLength={500}
                 className={cn(
-                  "w-full resize-none rounded-xl border bg-bg p-2.5 text-xs text-text-main placeholder:text-text-muted/60 transition-colors outline-none focus:bg-surface",
+                  "w-full resize-none rounded-xl border bg-bg p-2.5 text-xs text-text-main transition-colors outline-none placeholder:text-text-muted/60 focus:bg-surface",
                   lockReasonError
                     ? "border-status-error focus:border-status-error focus:ring-1 focus:ring-status-error/20"
                     : "border-border focus:border-primary focus:ring-1 focus:ring-primary/20",
@@ -841,7 +966,7 @@ export default function AdminUserManagementPage() {
           if (!open) setUnlockTarget(null);
         }}
       >
-        <DialogContent className="w-full sm:max-w-md rounded-2xl border border-border bg-surface p-0 shadow-none">
+        <DialogContent className="w-full rounded-2xl border border-border bg-surface p-0 shadow-none sm:max-w-md">
           <div className="p-5 sm:p-6">
             <div className="flex items-start gap-3.5">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-status-success/10 text-status-success ring-1 ring-status-success/20">
@@ -883,7 +1008,7 @@ export default function AdminUserManagementPage() {
                             className={cn(
                               "rounded border px-1.5 py-0.5 text-[9px] font-semibold tracking-wide",
                               badge?.badgeClass ??
-                                "bg-bg text-text-muted border-border",
+                                "border-border bg-bg text-text-muted",
                             )}
                           >
                             {badge?.label ?? r}
