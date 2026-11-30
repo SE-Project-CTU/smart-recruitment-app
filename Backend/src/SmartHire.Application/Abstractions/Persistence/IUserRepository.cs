@@ -67,4 +67,9 @@ public interface IUserRepository {
         string? role,
         CancellationToken cancellationToken
     );
+
+    Task<UserStatus?> GetStatusByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    );
 }

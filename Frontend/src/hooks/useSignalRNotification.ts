@@ -7,6 +7,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { queryClient } from "@/lib/queryClient";
+import { PATHS } from "@/constants/paths";
+import { toast } from "@/components/ui/toast";
 import { showNotificationToast } from "@/utils/notificationToast";
 import type {
   NotificationDto,
@@ -103,6 +105,30 @@ export function useSignalRNotification() {
         }, 1000);
       },
     );
+
+    // Lắng nghe sự kiện ép đăng xuất tức thì khi Admin khóa hoặc vô hiệu hóa tài khoản
+    connection.on(
+      "AccountStatusRevoked",
+      (payload?: { status?: string; reason?: string }) => {
+        const reasonText = payload?.reason?.trim();
+        toast.add({
+          type: "error",
+          title: "Tài khoản đã bị khóa",
+          description: reasonText
+            ? `Phiên đăng nhập đã kết thúc. Lý do: ${reasonText}`
+            : "Tài khoản của bạn đã bị quản trị viên khóa hoặc vô hiệu hóa.",
+        });
+
+        useAuthStore.getState().clearAuth();
+        queryClient.clear();
+        navigate(PATHS.SIGN_IN, { replace: true });
+      },
+    );
+
+    // Lắng nghe sự kiện đồng bộ dữ liệu real-time trên các màn hình Admin
+    connection.on("AdminDataUpdated", () => {
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+    });
 
     // Khởi động kết nối
     connection.start().catch((err) => {
