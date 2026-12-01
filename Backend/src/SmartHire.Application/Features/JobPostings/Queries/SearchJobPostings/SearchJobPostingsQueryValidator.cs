@@ -53,7 +53,7 @@ internal static class SearchJobPostingsQueryValidator {
         var jobLevel = JobPostingValidator.ParseApiEnum<JobLevel>(filter.JobLevel, "jobLevel", details);
         var jobType = JobPostingValidator.ParseApiEnum<JobType>(filter.JobType, "jobType", details);
         var workMode = JobPostingValidator.ParseApiEnum<WorkMode>(filter.WorkMode, "workMode", details);
-        var parsedSort = ParseSort(sort.Sort, details);
+        var parsedSort = ParseSort(sort.Sort, keyword is not null || company is not null, details);
         var parsedDirection = SortDirectionValidator.Parse(sort.Direction, details);
         
         var page = PagedListQueryValidator.ValidatePage(pagination.Page);
@@ -85,13 +85,20 @@ internal static class SearchJobPostingsQueryValidator {
             DateTimeOffset.UtcNow);
     }
     
-    private static JobPostingSortField ParseSort(string? value, ICollection<AppErrorDetail> details) {
-        if (string.IsNullOrWhiteSpace(value) || value.Equals("createdAt", StringComparison.OrdinalIgnoreCase))
+    private static JobPostingSortField ParseSort(
+        string? value,
+        bool hasTextSearch,
+        ICollection<AppErrorDetail> details) {
+        if (string.IsNullOrWhiteSpace(value))
+            return hasTextSearch ? JobPostingSortField.Relevance : JobPostingSortField.CreatedAt;
+        if (value.Equals("relevance", StringComparison.OrdinalIgnoreCase))
+            return JobPostingSortField.Relevance;
+        if (value.Equals("createdAt", StringComparison.OrdinalIgnoreCase))
             return JobPostingSortField.CreatedAt;
         if (value.Equals("salaryMax", StringComparison.OrdinalIgnoreCase))
             return JobPostingSortField.SalaryMax;
         
-        details.Add(JobPostingValidator.Invalid("sort", "Sort must be 'createdAt' or 'salaryMax'."));
-        return JobPostingSortField.CreatedAt;
+        details.Add(JobPostingValidator.Invalid("sort", "Sort must be 'relevance', 'createdAt', or 'salaryMax'."));
+        return hasTextSearch ? JobPostingSortField.Relevance : JobPostingSortField.CreatedAt;
     }
 }
