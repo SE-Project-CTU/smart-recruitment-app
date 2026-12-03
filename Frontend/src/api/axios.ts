@@ -6,7 +6,9 @@ import axios, {
 import { config } from "@/api/env";
 import { handleApiError } from "./errorHandler";
 import { useAuthStore } from "@/stores/authStore";
+import { queryClient } from "@/lib/queryClient";
 import { API_ENDPOINTS } from "@/constants/apiEndpoints";
+import { PATHS } from "@/constants/paths";
 
 const axiosClient = axios.create({
   baseURL: config.api.baseUrl,
@@ -134,14 +136,28 @@ axiosClient.interceptors.response.use(
       ) ||
       requestUrl.includes("change-password"); // Endpoint đổi mật khẩu
 
-    // 2. Kiểm tra nếu backend báo lỗi nghiệp vụ sai mật khẩu thì không refresh
+    // 2. Kiểm tra nếu backend báo lỗi nghiệp vụ sai mật khẩu hoặc tài khoản bị khóa thì không refresh
     const responseData = error.response?.data as
       Record<string, unknown> | undefined;
     const errorBody = (responseData?.error ?? responseData) as
       Record<string, unknown> | undefined;
     const isPasswordInvalid = errorBody?.code === "CURRENT_PASSWORD_INVALID";
+    const isAccountLocked = errorBody?.code === "ACCOUNT_LOCKED";
 
-    // Chỉ refresh token nếu là 401 do token hết hạn, KHÔNG PHẢI lỗi đổi mật khẩu
+    if (isAccountLocked) {
+      useAuthStore.getState().clearAuth();
+      queryClient.clear();
+      handleApiError(error);
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname !== PATHS.SIGN_IN
+      ) {
+        window.location.replace(PATHS.SIGN_IN);
+      }
+      return Promise.reject(error);
+    }
+
+    // Chỉ refresh token nếu là 401 do token hết hạn, KHÔNG PHẢI lỗi đổi mật khẩu hoặc khóa tài khoản
     if (
       status === 401 &&
       !originalRequest?._retry &&

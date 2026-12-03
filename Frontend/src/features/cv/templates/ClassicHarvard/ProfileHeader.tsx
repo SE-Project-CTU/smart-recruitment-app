@@ -4,7 +4,6 @@ import {
   Mail,
   MapPin,
   CalendarDays,
-  User as UserIcon,
   Globe,
   Camera,
   Loader2,
@@ -249,7 +248,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = React.memo(({
         {/* Lưới thông tin liên hệ 3 cột / 2 dòng */}
         <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-1.5 text-xs text-slate-600">
           {shouldShowField(profile?.dob) && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-700" />
               {renderField({
                 name: "content.profile.dob",
@@ -261,7 +260,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = React.memo(({
           )}
 
           {shouldShowField(profile?.phone) && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 shrink-0 text-slate-700" />
               {renderField({
                 name: "content.profile.phone",
@@ -273,7 +272,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = React.memo(({
           )}
 
           {shouldShowField(profile?.email) && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5 break-all">
               <Mail className="h-3.5 w-3.5 shrink-0 text-slate-700" />
               {renderField({
                 name: "content.profile.email",
@@ -284,20 +283,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = React.memo(({
             </div>
           )}
 
-          {shouldShowField(profile?.socialLink) && (
-            <div className="flex items-center gap-1.5">
-              <UserIcon className="h-3.5 w-3.5 shrink-0 text-slate-700" />
-              {renderField({
-                name: "content.profile.socialLink",
-                document: profile?.socialLink,
-                placeholder: "Giới tính",
-                isReadOnly,
-              })}
-            </div>
-          )}
-
           {shouldShowField(profile?.address) && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-700" />
               {renderField({
                 name: "content.profile.address",
@@ -309,7 +296,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = React.memo(({
           )}
 
           {shouldShowField(profile?.website) && (
-            <div className="flex items-center gap-1.5">
+            <div className="col-span-2 flex min-w-0 items-center gap-1.5 break-all">
               <Globe className="h-3.5 w-3.5 shrink-0 text-slate-700" />
               {renderField({
                 name: "content.profile.website",

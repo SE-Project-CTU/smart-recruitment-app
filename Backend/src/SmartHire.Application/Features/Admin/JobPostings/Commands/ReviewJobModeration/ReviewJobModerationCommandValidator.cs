@@ -12,11 +12,13 @@ public static class ReviewJobModerationCommandValidator {
             errors.Add(new AppErrorDetail("jobPostingId", ValidationReasons.Required, "Job posting ID is required."));
         }
 
-        if (command.Status != JobPostingStatus.Published && command.Status != JobPostingStatus.Rejected) {
+        if (command.Status != JobPostingStatus.Published &&
+            command.Status != JobPostingStatus.Rejected &&
+            command.Status != JobPostingStatus.Closed) {
             errors.Add(new AppErrorDetail(
                 "status",
                 ValidationReasons.NotAllowed,
-                $"Status must be either '{JobPostingStatus.Published}' or '{JobPostingStatus.Rejected}'."));
+                $"Status must be '{JobPostingStatus.Published}', '{JobPostingStatus.Rejected}', or '{JobPostingStatus.Closed}'."));
         }
 
         if (command.Status == JobPostingStatus.Rejected && string.IsNullOrWhiteSpace(command.RejectionReason)) {
