@@ -83,7 +83,7 @@ function PaginationPrevious({
       aria-label="Về trang trước"
       size="default"
       disabled={disabled}
-      className={cn("pl-2!", className)}
+      className={cn("h-8! px-2! sm:h-9! sm:pl-2! sm:pr-3!", className)}
       {...props}
     >
       <ChevronLeftIcon data-icon="inline-start" className="size-4" />
@@ -103,7 +103,7 @@ function PaginationNext({
       aria-label="Sang trang sau"
       size="default"
       disabled={disabled}
-      className={cn("pr-2!", className)}
+      className={cn("h-8! px-2! sm:h-9! sm:pr-2! sm:pl-3!", className)}
       {...props}
     >
       <span className="hidden sm:inline">{text}</span>

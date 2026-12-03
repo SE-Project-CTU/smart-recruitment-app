@@ -4,6 +4,7 @@ using SmartHire.Domain.Enums;
 namespace SmartHire.Application.Abstractions.Persistence.Criteria;
 
 public enum JobPostingSortField {
+    Relevance,
     CreatedAt,
     SalaryMax
 }

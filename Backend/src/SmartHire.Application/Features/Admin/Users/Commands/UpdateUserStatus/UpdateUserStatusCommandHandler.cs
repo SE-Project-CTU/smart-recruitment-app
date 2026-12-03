@@ -1,9 +1,12 @@
 using MediatR;
+using SmartHire.Application.Abstractions.Notifications;
 using SmartHire.Application.Abstractions.Persistence;
+using SmartHire.Application.Abstractions.Security;
 using SmartHire.Application.Common.Errors;
 using SmartHire.Application.Common.Security;
 using SmartHire.Application.Features.Admin.Exceptions;
 using SmartHire.Application.Features.Admin.Users.DTOs;
+using SmartHire.Application.Features.Notifications.Constants;
 using SmartHire.Domain.Enums;
 
 namespace SmartHire.Application.Features.Admin.Users.Commands.UpdateUserStatus;
@@ -13,14 +16,20 @@ public sealed class UpdateUserStatusCommandHandler
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IUserStatusCache? _userStatusCache;
+    private readonly INotificationDispatcher? _notificationDispatcher;
 
     public UpdateUserStatusCommandHandler(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
-        IUnitOfWork unitOfWork) {
+        IUnitOfWork unitOfWork,
+        IUserStatusCache? userStatusCache = null,
+        INotificationDispatcher? notificationDispatcher = null) {
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _unitOfWork = unitOfWork;
+        _userStatusCache = userStatusCache;
+        _notificationDispatcher = notificationDispatcher;
     }
 
     public async Task<UpdateUserStatusResult> Handle(
@@ -52,7 +61,7 @@ public sealed class UpdateUserStatusCommandHandler
         var now = DateTimeOffset.UtcNow;
         var tokensRevoked = false;
 
-        return await _unitOfWork.ExecuteInTransactionAsync(async ct => {
+        var result = await _unitOfWork.ExecuteInTransactionAsync(async ct => {
             if (command.Status == UserStatus.Locked) {
                 user.Lock(now);
                 await _refreshTokenRepository.RevokeAllUnrevokedByUserIdAsync(user.Id, now, ct);
@@ -74,5 +83,42 @@ public sealed class UpdateUserStatusCommandHandler
                 user.UpdatedAt
             );
         }, cancellationToken);
+
+        if (_userStatusCache is not null) {
+            try {
+                var ttl = command.Status == UserStatus.Active
+                    ? TimeSpan.FromMinutes(2)
+                    : TimeSpan.FromMinutes(20);
+                await _userStatusCache.SetStatusAsync(user.Id, command.Status, ttl, cancellationToken);
+            }
+            catch {
+            }
+        }
+
+        if (_notificationDispatcher is not null) {
+            try {
+                if (command.Status == UserStatus.Locked || command.Status == UserStatus.Inactive) {
+                    await _notificationDispatcher.DispatchEventToUserAsync(
+                        user.Id,
+                        "AccountStatusRevoked",
+                        new {
+                            status = result.Status,
+                            reason = command.Reason,
+                            updatedAt = result.UpdatedAt
+                        },
+                        cancellationToken);
+                }
+
+                await _notificationDispatcher.DispatchToGroupAsync(
+                    NotificationGroups.Role(RoleNames.Admin),
+                    "AdminDataUpdated",
+                    new { scope = "users" },
+                    cancellationToken);
+            }
+            catch {
+            }
+        }
+
+        return result;
     }
 }

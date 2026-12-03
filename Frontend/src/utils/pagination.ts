@@ -1,15 +1,32 @@
 /**
  * Sinh danh sách số trang hiển thị dạng pagination.
- * Khi totalPages <= 10: hiển thị đầy đủ [1..totalPages].
- * Khi totalPages > 10: rút gọn bằng dấu "..." tùy theo vị trí currentPage.
+ * - compact = true (mobile): tối đa 5 mục số/dấu "..." để không tràn màn hình nhỏ.
+ * - compact = false (desktop): khi totalPages <= 7 hiển thị đủ, > 7 rút gọn bằng "...".
  */
 export function getPaginationRange(
   currentPage: number,
   totalPages: number,
+  compact = false,
 ): (number | "...")[] {
   if (totalPages <= 1) return [1];
 
-  if (totalPages <= 10) {
+  if (compact) {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    if (currentPage <= 2) {
+      return [1, 2, 3, "...", totalPages];
+    }
+
+    if (currentPage >= totalPages - 1) {
+      return [1, "...", totalPages - 2, totalPages - 1, totalPages];
+    }
+
+    return [1, "...", currentPage, "...", totalPages];
+  }
+
+  if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
 

@@ -109,7 +109,7 @@ public sealed class JobPostingRepository : IJobPostingRepository {
             query = query.Where(posting => posting.SalaryMin != null || posting.SalaryMax != null);
         
         var totalCount = await query.CountAsync(cancellationToken);
-        var ordered = ApplyOrdering(query, criteria.Sort.Sort, criteria.Sort.Direction);
+        var ordered = ApplyOrdering(query, criteria.Filter, criteria.Sort.Sort, criteria.Sort.Direction);
         var items = await ordered
             .Skip(criteria.Pagination.Skip)
             .Take(criteria.Pagination.PageSize)
@@ -419,8 +419,91 @@ public sealed class JobPostingRepository : IJobPostingRepository {
     
     private static IOrderedQueryable<JobPosting> ApplyOrdering(
         IQueryable<JobPosting> query,
+        JobPostingSearchFilterCriteria filter,
         JobPostingSortField sort,
         SortDirection direction) {
+        if (sort == JobPostingSortField.Relevance) {
+            var keyword = string.IsNullOrWhiteSpace(filter.Keyword) ? null : filter.Keyword.Trim();
+            var company = string.IsNullOrWhiteSpace(filter.Company) ? null : filter.Company.Trim();
+
+            if (keyword is not null && company is not null) {
+                return query
+                    .OrderByDescending(posting =>
+                        (EF.Functions.ILike(posting.Title, keyword) ? 100.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Title, $"{keyword}%") ? 40.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Title, $"%{keyword}%") ? 20.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", keyword))
+                            ? 15.0 + EF.Property<NpgsqlTsVector>(posting, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", keyword)) * 10.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(keyword, posting.Title) * 10.0
+                        + (EF.Functions.ILike(posting.Company.Name, keyword) ? 30.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"{keyword}%") ? 15.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"%{keyword}%") ? 8.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", keyword))
+                            ? 5.0 + EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", keyword)) * 4.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(keyword, posting.Company.Name) * 4.0
+                        + (EF.Functions.ILike(posting.Company.Name, company) ? 50.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"{company}%") ? 20.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"%{company}%") ? 10.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", company))
+                            ? 8.0 + EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", company)) * 5.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(company, posting.Company.Name) * 10.0)
+                    .ThenByDescending(posting => posting.CreatedAt)
+                    .ThenBy(posting => posting.Id);
+            }
+
+            if (keyword is not null) {
+                return query
+                    .OrderByDescending(posting =>
+                        (EF.Functions.ILike(posting.Title, keyword) ? 100.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Title, $"{keyword}%") ? 40.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Title, $"%{keyword}%") ? 20.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", keyword))
+                            ? 15.0 + EF.Property<NpgsqlTsVector>(posting, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", keyword)) * 10.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(keyword, posting.Title) * 10.0
+                        + (EF.Functions.ILike(posting.Company.Name, keyword) ? 30.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"{keyword}%") ? 15.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"%{keyword}%") ? 8.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", keyword))
+                            ? 5.0 + EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", keyword)) * 4.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(keyword, posting.Company.Name) * 4.0)
+                    .ThenByDescending(posting => posting.CreatedAt)
+                    .ThenBy(posting => posting.Id);
+            }
+
+            if (company is not null) {
+                return query
+                    .OrderByDescending(posting =>
+                        (EF.Functions.ILike(posting.Company.Name, company) ? 50.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"{company}%") ? 20.0 : 0.0)
+                        + (EF.Functions.ILike(posting.Company.Name, $"%{company}%") ? 10.0 : 0.0)
+                        + (EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                            .Matches(EF.Functions.PlainToTsQuery("simple", company))
+                            ? 8.0 + EF.Property<NpgsqlTsVector>(posting.Company, "SearchVector")
+                                .Rank(EF.Functions.PlainToTsQuery("simple", company)) * 5.0
+                            : 0.0)
+                        + EF.Functions.TrigramsWordSimilarity(company, posting.Company.Name) * 10.0)
+                    .ThenByDescending(posting => posting.CreatedAt)
+                    .ThenBy(posting => posting.Id);
+            }
+
+            return query.OrderByDescending(posting => posting.CreatedAt).ThenBy(posting => posting.Id);
+        }
+
         if (sort == JobPostingSortField.SalaryMax) {
             // Keep postings without a disclosed maximum salary last in both directions.
             return direction == SortDirection.Asc

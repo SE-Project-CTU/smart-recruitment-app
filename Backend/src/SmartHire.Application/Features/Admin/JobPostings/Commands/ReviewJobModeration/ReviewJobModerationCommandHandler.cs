@@ -123,11 +123,20 @@ public sealed class ReviewJobModerationCommandHandler
             return (moderationResult, createdNotification);
         }, cancellationToken);
 
-        if (_notificationDispatcher is not null && notification is not null) {
+        if (_notificationDispatcher is not null) {
             try {
-                var dto = NotificationResultMapper.ToDto(notification);
-                await _notificationDispatcher.DispatchAsync(notification.RecipientId, dto, cancellationToken);
-                await _notificationDispatcher.DispatchToCompanyAsync(job.CompanyId, dto, cancellationToken);
+                if (notification is not null) {
+                    var dto = NotificationResultMapper.ToDto(notification);
+                    await _notificationDispatcher.DispatchAsync(notification.RecipientId, dto, cancellationToken);
+                    await _notificationDispatcher.DispatchToCompanyAsync(job.CompanyId, dto, cancellationToken);
+                }
+
+                await _notificationDispatcher.DispatchToGroupAsync(
+                    SmartHire.Application.Features.Notifications.Constants.NotificationGroups.Role(
+                        SmartHire.Application.Common.Security.RoleNames.Admin),
+                    "AdminDataUpdated",
+                    new { scope = "jobs" },
+                    cancellationToken);
             }
             catch {
             }
