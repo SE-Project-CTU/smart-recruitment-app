@@ -14,6 +14,7 @@ using SmartHire.Infrastructure.Seeding;
 using SmartHire.Infrastructure.Storage;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -87,6 +88,7 @@ public static class DependencyInjection {
         services.AddHttpClient<IGeminiAiService, GeminiAiService>();
 
         services.AddMemoryCache();
+        services.AddSingleton<IUserStatusCache, DistributedUserStatusCache>();
 
         var redisHost = configuration["REDIS_HOST"];
         var redisPort = configuration["REDIS_PORT"] ?? "6379";
@@ -160,6 +162,45 @@ public static class DependencyInjection {
                             context.Token = accessToken;
                         }
                         return Task.CompletedTask;
+                    },
+                    OnTokenValidated = async context => {
+                        var sub = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                                  ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                        if (!Guid.TryParse(sub, out var userId)) {
+                            context.Fail("Invalid user identifier in token.");
+                            return;
+                        }
+
+                        var ct = context.HttpContext.RequestAborted;
+                        var statusCache = context.HttpContext.RequestServices.GetRequiredService<IUserStatusCache>();
+                        var status = await statusCache.GetStatusAsync(userId, ct);
+
+                        if (status is null) {
+                            var userRepo = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                            status = await userRepo.GetStatusByIdAsync(userId, ct);
+                            if (status is not null) {
+                                var ttl = status == SmartHire.Domain.Enums.UserStatus.Active
+                                    ? TimeSpan.FromMinutes(2)
+                                    : TimeSpan.FromMinutes(Math.Max(jwt.AccessTokenLifetimeMinutes, 15));
+                                await statusCache.SetStatusAsync(userId, status.Value, ttl, ct);
+                            }
+                        }
+
+                        if (status is null || status != SmartHire.Domain.Enums.UserStatus.Active) {
+                            context.HttpContext.Items["AuthFailureCode"] = "ACCOUNT_LOCKED";
+                            context.Fail("Tài khoản đã bị khóa hoặc vô hiệu hóa.");
+                        }
+                    },
+                    OnChallenge = async context => {
+                        if (context.HttpContext.Items["AuthFailureCode"] is "ACCOUNT_LOCKED") {
+                            context.HandleResponse();
+                            context.Response.StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized;
+                            context.Response.ContentType = "application/json; charset=utf-8";
+                            await context.Response.WriteAsync(
+                                """{"error":{"code":"ACCOUNT_LOCKED","message":"Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.","details":[]}}""",
+                                context.HttpContext.RequestAborted);
+                        }
                     }
                 };
             });

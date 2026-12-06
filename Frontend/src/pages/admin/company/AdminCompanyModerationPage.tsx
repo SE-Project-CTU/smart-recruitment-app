@@ -580,6 +580,95 @@ export default function AdminCompanyModerationPage() {
               columns={columns}
               data={companies}
               emptyMessage="Không có doanh nghiệp nào phù hợp với bộ lọc."
+              renderMobileCard={(company) => {
+                const status = (
+                  company.verificationStatus || "Pending"
+                ).toUpperCase();
+                const isPending = status === "PENDING";
+
+                return (
+                  <div className="rounded-2xl border border-border bg-surface p-4">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <CompanyLogo
+                          name={company.name}
+                          logoUrl={company.logoUrl}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-text-main">
+                            {company.name}
+                          </p>
+                          <p className="mt-0.5 text-xs text-text-muted">
+                            MST: {company.taxCode || "Chưa cập nhật"}
+                          </p>
+                        </div>
+                      </div>
+                      {status === "PENDING" && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-warning/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-warning">
+                          <Clock className="size-3" />
+                          Chờ thẩm định
+                        </span>
+                      )}
+                      {status === "VERIFIED" && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-success">
+                          <CheckCircle2 className="size-3" />
+                          Đã xác thực
+                        </span>
+                      )}
+                      {status === "REJECTED" && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-error/10 px-2.5 py-0.5 text-[11px] font-semibold text-status-error">
+                          <XCircle className="size-3" />
+                          Đã từ chối
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="mt-2.5 text-xs text-text-muted">
+                      Gửi ngày:{" "}
+                      {dayjs(company.createdAt).format("DD/MM/YYYY HH:mm")}
+                    </p>
+
+                    <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
+                      <Button
+                        variant="secondary"
+                        icon={Eye}
+                        iconSize={14}
+                        onClick={() => handleInspect(company)}
+                        className="h-8! rounded-full! bg-bg! px-3! text-xs! font-semibold! text-text-main! ring-0! hover:bg-bg-stone! hover:text-text-main! hover:ring-0!"
+                      >
+                        Chi tiết
+                      </Button>
+                      {isPending && (
+                        <>
+                          <Button
+                            variant="secondary"
+                            icon={X}
+                            iconSize={14}
+                            onClick={() => {
+                              setRejectTarget(company);
+                              setRejectionReason("");
+                              setReasonError("");
+                            }}
+                            className="h-8! rounded-full! bg-status-error/10! px-3! text-xs! font-semibold! text-status-error! ring-0! hover:bg-status-error/15! hover:text-status-error! hover:ring-0!"
+                          >
+                            Từ chối
+                          </Button>
+                          <Button
+                            variant="primary"
+                            icon={Check}
+                            iconSize={14}
+                            onClick={() => setApproveTarget(company)}
+                            className="h-8! rounded-full! px-3.5! text-xs! font-semibold! shadow-none! hover:shadow-none!"
+                          >
+                            Phê duyệt
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              }}
             />
           )}
         </div>

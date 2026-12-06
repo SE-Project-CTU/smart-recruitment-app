@@ -18,6 +18,12 @@ public class SignalRNotificationDispatcher : INotificationDispatcher {
             .SendAsync("ReceiveNotification", notificationDto, cancellationToken);
     }
 
+    public async Task DispatchEventToUserAsync(Guid recipientId, string eventName, object payload, CancellationToken cancellationToken = default) {
+        if (recipientId == Guid.Empty || string.IsNullOrWhiteSpace(eventName)) return;
+        await _hubContext.Clients.User(recipientId.ToString())
+            .SendAsync(eventName, payload, cancellationToken);
+    }
+
     public async Task DispatchToGroupAsync(string groupName, string eventName, object payload, CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(groupName) || string.IsNullOrWhiteSpace(eventName)) return;
         await _hubContext.Clients.Group(groupName)

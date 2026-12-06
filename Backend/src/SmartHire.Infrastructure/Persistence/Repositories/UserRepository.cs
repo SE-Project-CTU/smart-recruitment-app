@@ -187,4 +187,15 @@ public sealed class UserRepository : IUserRepository {
 
         return await query.Select(u => u.Id).ToListAsync(cancellationToken);
     }
+
+    public async Task<UserStatus?> GetStatusByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    ) {
+        return await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => (UserStatus?)u.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
 }
