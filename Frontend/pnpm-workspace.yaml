@@ -7,8 +7,10 @@ minimumReleaseAgeExclude:
 overrides:
   follow-redirects: 1.16.2
   '@firebase/firestore>@grpc/grpc-js': '1.13.6'
-  websocket-driver: '0.8.0'
+  websocket-driver: '>=0.8.2'
   websocket-extensions: '0.2.0'
+  cross-spawn: '>=7.1.1 <8.0.0'
+  'ws@^7.5.13': '>=7.5.14 <8.0.0'
 supportedArchitectures:
   os:
     - current
